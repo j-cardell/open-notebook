@@ -73,9 +73,10 @@ export function NotebookCard({ notebook }: NotebookCardProps) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
+                    aria-label={t('common.actions')}
                     variant="ghost"
                     size="sm"
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <MoreHorizontal className="h-4 w-4" />
@@ -85,12 +86,12 @@ export function NotebookCard({ notebook }: NotebookCardProps) {
                   <DropdownMenuItem onClick={handleArchiveToggle}>
                     {notebook.archived ? (
                       <>
-                        <ArchiveRestore className="h-4 w-4 mr-2" />
+                        <ArchiveRestore className="h-4 w-4 me-2" />
                         {t('notebooks.unarchive')}
                       </>
                     ) : (
                       <>
-                        <Archive className="h-4 w-4 mr-2" />
+                        <Archive className="h-4 w-4 me-2" />
                         {t('notebooks.archive')}
                       </>
                     )}
@@ -102,7 +103,7 @@ export function NotebookCard({ notebook }: NotebookCardProps) {
                     }}
                     className="text-destructive"
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
+                    <Trash2 className="h-4 w-4 me-2" />
                     {t('common.delete')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>

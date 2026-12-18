@@ -351,7 +351,7 @@ export function VoicesTab() {
             <CardTitle className="flex items-center gap-2">
               <Plus className="h-4 w-4" />
               Bake Cloned Voice ({backend === 'higgs' ? 'Higgs Audio v3' : 'Qwen3-TTS'} + RVC)
-              <Badge variant="secondary" className="ml-auto text-xs font-normal">
+              <Badge variant="secondary" className="ms-auto text-xs font-normal">
                 {backend === 'higgs' ? 'Higgs Audio v3' : 'Qwen3-TTS'}
               </Badge>
             </CardTitle>
@@ -622,12 +622,12 @@ export function VoicesTab() {
                   >
                     {generatingSample ? (
                       <>
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                         Generating...
                       </>
                     ) : (
                       <>
-                        <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                        <Sparkles className="me-1.5 h-3.5 w-3.5" />
                         Generate for Voice
                       </>
                     )}
@@ -661,12 +661,12 @@ export function VoicesTab() {
                 >
                   {previewing ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="me-2 h-4 w-4 animate-spin" />
                       Previewing...
                     </>
                   ) : (
                     <>
-                      <Volume2 className="mr-2 h-4 w-4" />
+                      <Volume2 className="me-2 h-4 w-4" />
                       Preview Sample
                     </>
                   )}
@@ -675,7 +675,7 @@ export function VoicesTab() {
                 <Button type="submit" disabled={baking || previewing} className="w-full">
                   {baking ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="me-2 h-4 w-4 animate-spin" />
                       Baking Voice...
                     </>
                   ) : (
@@ -746,7 +746,7 @@ export function VoicesTab() {
             </div>
             {hasActiveFilters ? (
               <Button variant="outline" size="sm" onClick={clearFilters}>
-                <X className="mr-1 h-3.5 w-3.5" />
+                <X className="me-1 h-3.5 w-3.5" />
                 Clear Filters
               </Button>
             ) : null}
@@ -755,10 +755,10 @@ export function VoicesTab() {
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative sm:col-span-2 lg:col-span-1">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search name, timbre, description..."
-                className="pl-8"
+                className="ps-8"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -865,12 +865,12 @@ export function VoicesTab() {
 
           <div className="max-h-[540px] overflow-auto rounded-md border">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted/95 backdrop-blur border-b text-left text-xs uppercase text-muted-foreground">
+              <thead className="sticky top-0 bg-muted/95 backdrop-blur border-b text-start text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="p-3">Voice &amp; Description</th>
                   <th className="p-3">Profile</th>
                   <th className="p-3">Tone &amp; Timbre</th>
-                  <th className="p-3 text-right">Action</th>
+                  <th className="p-3 text-end">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -911,7 +911,7 @@ export function VoicesTab() {
                             ))}
                           </div>
                         </td>
-                        <td className="p-3 align-top text-right">
+                        <td className="p-3 align-top text-end">
                           <Button
                             size="sm"
                             variant={isSelected ? 'default' : 'outline'}
@@ -919,7 +919,7 @@ export function VoicesTab() {
                           >
                             {isSelected ? (
                               <>
-                                <Check className="mr-1 h-3.5 w-3.5" />
+                                <Check className="me-1 h-3.5 w-3.5" />
                                 Selected
                               </>
                             ) : (

@@ -279,7 +279,7 @@ export function EpisodeProfileFormDialog({
               size="sm"
               onClick={toggleDesigner}
             >
-              <Wand2 className="mr-1.5 h-3.5 w-3.5" />
+              <Wand2 className="me-1.5 h-3.5 w-3.5" />
               {designerOpen ? 'Close Designer' : 'Design Episode with AI'}
             </Button>
           </div>
@@ -357,12 +357,12 @@ export function EpisodeProfileFormDialog({
                   >
                     {designLoading ? (
                       <>
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                         Thinking...
                       </>
                     ) : (
                       <>
-                        <Send className="mr-1.5 h-3.5 w-3.5" />
+                        <Send className="me-1.5 h-3.5 w-3.5" />
                         {designQuestions.length > 0 ? 'Submit Answers' : 'Continue'}
                       </>
                     )}

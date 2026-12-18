@@ -563,7 +563,7 @@ export function SpeakerProfileFormDialog({
                 onClick={() => append({ ...EMPTY_SPEAKER })}
                 disabled={fields.length >= 4}
               >
-                <Plus className="mr-2 h-4 w-4" /> {t('podcasts.addSpeaker')}
+                <Plus className="me-2 h-4 w-4" /> {t('podcasts.addSpeaker')}
               </Button>
             </div>
             <Separator />
@@ -581,7 +581,7 @@ export function SpeakerProfileFormDialog({
                       size="sm"
                       onClick={() => void openRebaker(index)}
                     >
-                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                      <RefreshCw className="me-1.5 h-3.5 w-3.5" />
                       {rebakeIndex === index ? 'Close Rebake' : 'Rebake Voice'}
                     </Button>
                     <Button
@@ -590,7 +590,7 @@ export function SpeakerProfileFormDialog({
                       size="sm"
                       onClick={() => openDesigner(index)}
                     >
-                      <Wand2 className="mr-1.5 h-3.5 w-3.5" />
+                      <Wand2 className="me-1.5 h-3.5 w-3.5" />
                       {designerIndex === index ? 'Close Designer' : 'Design with AI'}
                     </Button>
                     <Button
@@ -601,7 +601,7 @@ export function SpeakerProfileFormDialog({
                       disabled={fields.length <= 1}
                       className="text-destructive"
                     >
-                      <Trash2 className="mr-2 h-4 w-4" /> {t('common.remove')}
+                      <Trash2 className="me-2 h-4 w-4" /> {t('common.remove')}
                     </Button>
                   </div>
                 </div>
@@ -682,7 +682,7 @@ export function SpeakerProfileFormDialog({
                         <div className="relative">
                           <Input
                             aria-label="Rebake RVC Model"
-                            className="h-8 pr-7 text-xs"
+                            className="h-8 pe-7 text-xs"
                             placeholder={
                               rebakeRvcModel
                                 ? rebakeCatalog.find((c) => c.path === rebakeRvcModel)?.name || rebakeRvcModel
@@ -711,7 +711,7 @@ export function SpeakerProfileFormDialog({
                             <button
                               type="button"
                               aria-label="Clear RVC model"
-                              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                              className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                               onMouseDown={(e) => {
                                 e.preventDefault()
                                 setRebakeRvcModel('')
@@ -723,10 +723,10 @@ export function SpeakerProfileFormDialog({
                           )}
                         </div>
                         {rebakeRvcOpen && (
-                          <div className="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+                          <div className="absolute start-0 end-0 z-50 mt-1 max-h-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
                             <button
                               type="button"
-                              className={`w-full rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground ${
+                              className={`w-full rounded-sm px-2 py-1.5 text-start text-xs hover:bg-accent hover:text-accent-foreground ${
                                 rebakeRvcModel === '' ? 'bg-accent/60 font-medium' : ''
                               }`}
                               onMouseDown={(e) => {
@@ -759,7 +759,7 @@ export function SpeakerProfileFormDialog({
                                   <button
                                     key={m}
                                     type="button"
-                                    className={`w-full rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground ${
+                                    className={`w-full rounded-sm px-2 py-1.5 text-start text-xs hover:bg-accent hover:text-accent-foreground ${
                                       rebakeRvcModel === m ? 'bg-accent/60 font-medium' : ''
                                     }`}
                                     onMouseDown={(e) => {
@@ -897,12 +897,12 @@ export function SpeakerProfileFormDialog({
                         >
                           {generatingSampleLine ? (
                             <>
-                              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                              <Loader2 className="me-1 h-3 w-3 animate-spin" />
                               Generating...
                             </>
                           ) : (
                             <>
-                              <Sparkles className="mr-1 h-3 w-3" />
+                              <Sparkles className="me-1 h-3 w-3" />
                               Generate from Profile
                             </>
                           )}
@@ -936,12 +936,12 @@ export function SpeakerProfileFormDialog({
                       >
                         {rebakePreviewing ? (
                           <>
-                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                             Previewing...
                           </>
                         ) : (
                           <>
-                            <Volume2 className="mr-1.5 h-3.5 w-3.5" />
+                            <Volume2 className="me-1.5 h-3.5 w-3.5" />
                             Preview Sample
                           </>
                         )}
@@ -954,7 +954,7 @@ export function SpeakerProfileFormDialog({
                       >
                         {rebaking ? (
                           <>
-                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                             Rebaking...
                           </>
                         ) : (
@@ -1042,12 +1042,12 @@ export function SpeakerProfileFormDialog({
                         >
                           {designLoading ? (
                             <>
-                              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                               Thinking...
                             </>
                           ) : (
                             <>
-                              <Send className="mr-1.5 h-3.5 w-3.5" />
+                              <Send className="me-1.5 h-3.5 w-3.5" />
                               {designQuestions.length > 0 ? 'Submit Answers' : 'Continue'}
                             </>
                           )}
@@ -1072,7 +1072,7 @@ export function SpeakerProfileFormDialog({
                               >
                                 {bakingSuggested ? (
                                   <>
-                                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                    <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
                                     Baking...
                                   </>
                                 ) : (

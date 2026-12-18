@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { getDateLocale } from '@/lib/utils/date-locale'
-import { Check, InfoIcon, Loader2, Pencil, Play, Plus, RefreshCcw, Square, Trash2, Volume2, X } from 'lucide-react'
+import { Check, Download, InfoIcon, Loader2, Pencil, Play, Plus, RefreshCcw, Square, Trash2, Volume2, X } from 'lucide-react'
 
 import apiClient from '@/lib/api/client'
 import { resolvePodcastAssetUrl } from '@/lib/api/podcasts'
@@ -146,6 +146,24 @@ function formatModelLabel(
   return `${provider || legacyProvider || '—'} / ${name || legacyName || '—'}`
 }
 
+/**
+ * File name for a downloaded episode: the episode name without characters
+ * that are not allowed in file names, plus the `.mp3` extension. Names that
+ * Windows reserves for devices (CON, NUL, COM1, ...) get a `_` prefix.
+ */
+export function episodeAudioFilename(name?: string | null): string {
+  const base = (name ?? '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+|\.+$/g, '')
+  if (!base) {
+    return 'podcast-episode.mp3'
+  }
+  const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(base)
+  return `${reserved ? `_${base}` : base}.mp3`
+}
+
 function extractTranscriptEntries(transcript: unknown): TranscriptEntry[] {
   if (transcript && typeof transcript === 'object' && 'transcript' in transcript) {
     const data = transcript as TranscriptData
@@ -156,10 +174,18 @@ function extractTranscriptEntries(transcript: unknown): TranscriptEntry[] {
   return []
 }
 
+// Module-level so the React Compiler lint does not flag Date.now() as impure render code.
+const cacheBust = () => Date.now()
+
 export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: EpisodeCardProps) {
   const { t, language } = useTranslation()
   const [audioSrc, setAudioSrc] = useState<string | undefined>()
-  const [audioError, setAudioError] = useState<string | null>(null)
+  // Object URL of the audio fetched with the auth header. Only this one can be
+  // saved with a file name: browsers ignore `download` on cross-origin URLs.
+  const [downloadUrl, setDownloadUrl] = useState<string | undefined>()
+  // Stored as a flag and translated when rendered, so a language change does
+  // not re-run the effect that fetches the audio.
+  const [audioFailed, setAudioFailed] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [editingTranscript, setEditingTranscript] = useState(false)
   const [draftTranscript, setDraftTranscript] = useState<Array<{ speaker: string; dialogue: string; speed?: number }>>([])
@@ -220,7 +246,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
     setLoadingClipIndex(idx)
     try {
       const clipApiUrl = await resolvePodcastAssetUrl(
-        `/api/podcasts/episodes/${episode.id}/clips/${idx}?v=${Date.now()}`
+        `/api/podcasts/episodes/${episode.id}/clips/${idx}?v=${cacheBust()}`
       )
       if (!clipApiUrl) return
       const response = await apiClient.get<Blob>(clipApiUrl, { responseType: 'blob' })
@@ -261,15 +287,24 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
 
   useEffect(() => {
     let revokeUrl: string | undefined
-    setAudioError(null)
+    // False once this load is replaced or the card unmounts, so a response
+    // that arrives late cannot overwrite the current audio or leak a blob URL.
+    let active = true
+    setAudioFailed(false)
+    // The previous object URL is revoked by the cleanup below.
+    setDownloadUrl(undefined)
 
     // If backend exposed a protected endpoint, fetch it with auth headers
     const loadProtectedAudio = async () => {
       // First resolve the audio URL
       const directAudioUrl = await resolvePodcastAssetUrl(episode.audio_url ?? episode.audio_file)
+      if (!active) {
+        return
+      }
 
       if (!directAudioUrl || !episode.audio_url) {
         setAudioSrc(directAudioUrl)
+        setDownloadUrl(undefined)
         return
       }
 
@@ -279,24 +314,33 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
         const response = await apiClient.get<Blob>(directAudioUrl, {
           responseType: 'blob',
         })
+        if (!active) {
+          return
+        }
 
         revokeUrl = URL.createObjectURL(response.data)
         setAudioSrc(revokeUrl)
+        setDownloadUrl(revokeUrl)
       } catch (error) {
+        if (!active) {
+          return
+        }
         console.error('Unable to load podcast audio', error)
-        setAudioError(t('podcasts.audioUnavailable'))
+        setAudioFailed(true)
         setAudioSrc(undefined)
+        setDownloadUrl(undefined)
       }
     }
 
     void loadProtectedAudio()
 
     return () => {
+      active = false
       if (revokeUrl) {
         URL.revokeObjectURL(revokeUrl)
       }
     }
-  }, [episode.audio_url, episode.audio_file, episode.job_status, audioNonce, t])
+  }, [episode.audio_url, episode.audio_file, episode.job_status, audioNonce])
 
   const distance = episode.created
     ? formatDistanceToNow(new Date(episode.created), {
@@ -334,6 +378,19 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
     return null
   }, [isActive, episode.progress])
 
+  const downloadButton = downloadUrl ? (
+    <Button asChild variant="outline" size="sm">
+      <a
+        href={downloadUrl}
+        download={episodeAudioFilename(episode.name)}
+        aria-label={t('podcasts.downloadEpisode', { name: episode.name })}
+      >
+        <Download className="me-2 h-4 w-4" aria-hidden="true" />
+        {t('common.download')}
+      </a>
+    </Button>
+  ) : null
+
   return (
     <Card>
       <CardContent className="space-y-4 p-4">
@@ -355,7 +412,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
               {createdLabel ? ` • ${createdLabel}` : ''}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isActive ? (
               <Button
                 variant="outline"
@@ -365,7 +422,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                 disabled={cancelEpisode.isPending}
                 title="Stop generation"
               >
-                <Square className="mr-2 h-3.5 w-3.5 fill-current" />
+                <Square className="me-2 h-3.5 w-3.5 fill-current" />
                 {cancelEpisode.isPending ? 'Stopping...' : 'Stop'}
               </Button>
             ) : null}
@@ -377,7 +434,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                 disabled={cleanupClips.isPending}
                 title="Delete loose per-block clip files and keep only the main episode audio"
               >
-                <Trash2 className="mr-2 h-3.5 w-3.5" />
+                <Trash2 className="me-2 h-3.5 w-3.5" />
                 {cleanupClips.isPending ? 'Cleaning...' : 'Clean Clips'}
               </Button>
             ) : null}
@@ -389,7 +446,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                 disabled={rerunTts.isPending || isActive}
                 title="Regenerate audio from saved transcript"
               >
-                <Volume2 className={cn('mr-2 h-4 w-4', rerunTts.isPending && 'animate-pulse')} />
+                <Volume2 className={cn('me-2 h-4 w-4', rerunTts.isPending && 'animate-pulse')} />
                 {rerunTts.isPending ? 'Starting TTS...' : 'Rerun TTS'}
               </Button>
             ) : null}
@@ -404,7 +461,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
             >
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
-                  <InfoIcon className="mr-2 h-4 w-4" /> {t('podcasts.details')}
+                  <InfoIcon className="me-2 h-4 w-4" /> {t('podcasts.details')}
                 </Button>
               </DialogTrigger>
               <DialogContent className="w-[min(90vw,720px)] max-h-[85vh] overflow-hidden">
@@ -417,11 +474,12 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                 </DialogHeader>
                 <div className="space-y-4 overflow-hidden">
                   {audioSrc ? (
-                    <div className="rounded-md border bg-card p-2">
-                      <audio controls preload="none" src={audioSrc} className="w-full" />
+                    <div className="flex flex-col gap-2 rounded-md border bg-card p-2 sm:flex-row sm:items-center">
+                      <audio controls preload="none" src={audioSrc} className="w-full min-w-0" />
+                      {downloadButton}
                     </div>
-                  ) : audioError ? (
-                    <p className="text-sm text-destructive">{audioError}</p>
+                  ) : audioFailed ? (
+                    <p className="text-sm text-destructive">{t('podcasts.audioUnavailable')}</p>
                   ) : null}
 
                   <Tabs defaultValue="summary" className="h-[60vh] flex flex-col">
@@ -432,7 +490,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                     </TabsList>
 
                     <TabsContent value="summary" className="flex-1 overflow-hidden">
-                      <ScrollArea className="h-full pr-4">
+                      <ScrollArea className="h-full pe-4">
                         <div className="space-y-6">
                           <section className="space-y-2">
                             <h4 className="text-sm font-semibold text-foreground">{t('podcasts.episodeProfile')}</h4>
@@ -515,7 +573,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                     </TabsContent>
 
                     <TabsContent value="outline" className="flex-1 overflow-hidden">
-                      <ScrollArea className="h-full pr-4">
+                      <ScrollArea className="h-full pe-4">
                         {outlineSegments.length > 0 ? (
                           <div className="space-y-3">
                             {outlineSegments.map((segment, index) => (
@@ -548,7 +606,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                 onClick={cancelEditTranscript}
                                 disabled={updateTranscript.isPending}
                               >
-                                <X className="mr-1.5 h-3.5 w-3.5" /> Cancel
+                                <X className="me-1.5 h-3.5 w-3.5" /> Cancel
                               </Button>
                               <Button
                                 type="button"
@@ -556,7 +614,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                 onClick={() => void saveEditTranscript()}
                                 disabled={updateTranscript.isPending}
                               >
-                                <Check className="mr-1.5 h-3.5 w-3.5" />
+                                <Check className="me-1.5 h-3.5 w-3.5" />
                                 {updateTranscript.isPending ? 'Saving...' : 'Save Transcript'}
                               </Button>
                             </>
@@ -567,13 +625,13 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                               size="sm"
                               onClick={startEditTranscript}
                             >
-                              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit Transcript
+                              <Pencil className="me-1.5 h-3.5 w-3.5" /> Edit Transcript
                             </Button>
                           )}
                         </div>
                       ) : null}
 
-                      <ScrollArea className="flex-1 min-h-0 pr-4">
+                      <ScrollArea className="flex-1 min-h-0 pe-4">
                         <div className="space-y-3">
                           {editingTranscript ? (
                             <>
@@ -651,9 +709,9 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                           }
                                         >
                                           {rerunningClipIndex === index ? (
-                                            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                            <Loader2 className="me-1 h-3 w-3 animate-spin" />
                                           ) : (
-                                            <RefreshCcw className="mr-1 h-3 w-3" />
+                                            <RefreshCcw className="me-1 h-3 w-3" />
                                           )}
                                           Rerun
                                         </Button>
@@ -704,7 +762,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                   ])
                                 }
                               >
-                                <Plus className="mr-1.5 h-3.5 w-3.5" /> Add Line
+                                <Plus className="me-1.5 h-3.5 w-3.5" /> Add Line
                               </Button>
                             </>
                           ) : transcriptEntries.length > 0 ? (
@@ -716,15 +774,15 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                 <div key={index} className="rounded border bg-muted/20 p-3 text-xs space-y-2">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="font-semibold text-foreground">
-                                      <span className="mr-1.5 font-mono text-[10px] text-muted-foreground">#{index + 1}</span>
+                                      <span className="me-1.5 font-mono text-[10px] text-muted-foreground">#{index + 1}</span>
                                       {entry.speaker ?? t('podcasts.speaker')}
                                       {isActive && isAudioStage ? (
                                         clipReady ? (
-                                          <Badge variant="secondary" className="ml-2 text-[10px] py-0 px-1.5">
+                                          <Badge variant="secondary" className="ms-2 text-[10px] py-0 px-1.5">
                                             Ready
                                           </Badge>
                                         ) : (
-                                          <span className="ml-2 text-[10px] font-normal text-muted-foreground">
+                                          <span className="ms-2 text-[10px] font-normal text-muted-foreground">
                                             Pending
                                           </span>
                                         )
@@ -755,9 +813,9 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                         title={clipReady ? 'Preview this block' : 'Waiting for clip generation'}
                                       >
                                         {loadingClipIndex === index ? (
-                                          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                          <Loader2 className="me-1 h-3 w-3 animate-spin" />
                                         ) : (
-                                          <Play className="mr-1 h-3 w-3" />
+                                          <Play className="me-1 h-3 w-3" />
                                         )}
                                         Preview
                                       </Button>
@@ -771,9 +829,9 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                                         title="Rerun TTS for this block and re-mux"
                                       >
                                         {rerunningClipIndex === index ? (
-                                          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                          <Loader2 className="me-1 h-3 w-3 animate-spin" />
                                         ) : (
-                                          <RefreshCcw className="mr-1 h-3 w-3" />
+                                          <RefreshCcw className="me-1 h-3 w-3" />
                                         )}
                                         {rerunningClipIndex === index ? 'Rerunning...' : 'Rerun'}
                                       </Button>
@@ -796,6 +854,7 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                 </div>
               </DialogContent>
             </Dialog>
+            {downloadButton}
             {isFailed && onRetry ? (
               <Button
                 variant="outline"
@@ -803,14 +862,14 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
                 onClick={handleRetry}
                 disabled={retrying}
               >
-                <RefreshCcw className={cn('mr-2 h-4 w-4', retrying && 'animate-spin')} />
+                <RefreshCcw className={cn('me-2 h-4 w-4', retrying && 'animate-spin')} />
                 {retrying ? t('podcasts.retrying') : t('podcasts.retry')}
               </Button>
             ) : null}
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" size="sm" className="text-destructive">
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trash2 className="me-2 h-4 w-4" />
                   {t('podcasts.delete')}
                 </Button>
               </AlertDialogTrigger>
@@ -836,8 +895,8 @@ export function EpisodeCard({ episode, onDelete, deleting, onRetry, retrying }: 
           <div className="rounded-md border bg-card p-2">
             <audio controls preload="none" src={audioSrc} className="w-full" />
           </div>
-        ) : audioError ? (
-          <p className="text-sm text-destructive">{audioError}</p>
+        ) : audioFailed ? (
+          <p className="text-sm text-destructive">{t('podcasts.audioUnavailable')}</p>
         ) : null}
 
         {isFailed && episode.error_message ? (
